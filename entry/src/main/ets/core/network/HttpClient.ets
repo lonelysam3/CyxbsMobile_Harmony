@@ -229,13 +229,31 @@ export class HttpClient {
       }
 
       const statusWrapper: ApiWrapper<Object> = JSON.parse(text) as ApiWrapper<Object>;
-      if (statusWrapper.status !== 10000 && statusWrapper.status !== 200) {
-        throw new ApiException(statusWrapper.status, statusWrapper.info || '业务请求失败', httpCode);
+      if (!this.isSuccessStatus(statusWrapper.status, statusWrapper.info)) {
+        throw new ApiException(statusWrapper.status, this.extractErrorMessage(statusWrapper, '业务请求失败'), httpCode);
       }
       return JSON.parse(text) as T;
     } finally {
       req.destroy();
     }
+  }
+
+  private isSuccessStatus(status: number, info?: string): boolean {
+    return status === 10000 || status === 200 || (status === 233 && info === 'success');
+  }
+
+  private extractErrorMessage(wrapper: ApiWrapper<Object>, fallback: string): string {
+    if (typeof wrapper.error === 'string' && wrapper.error.trim().length > 0) {
+      const errText: string = wrapper.error.trim();
+      if (errText === 'redis: nil') {
+        return '后端暂无该时段数据 (redis: nil)';
+      }
+      if (wrapper.info === undefined || wrapper.info.length === 0 || wrapper.info === 'failure') {
+        return errText;
+      }
+      return `${wrapper.info} (${errText})`;
+    }
+    return wrapper.info !== undefined && wrapper.info.length > 0 ? wrapper.info : fallback;
   }
 
   private async request<T>(
@@ -325,8 +343,8 @@ export class HttpClient {
       }
 
       const statusWrapper: ApiWrapper<Object> = JSON.parse(text) as ApiWrapper<Object>;
-      if (statusWrapper.status !== 10000 && statusWrapper.status !== 200) {
-        throw new ApiException(statusWrapper.status, statusWrapper.info || '业务请求失败', httpCode);
+      if (!this.isSuccessStatus(statusWrapper.status, statusWrapper.info)) {
+        throw new ApiException(statusWrapper.status, this.extractErrorMessage(statusWrapper, '业务请求失败'), httpCode);
       }
       return JSON.parse(text) as T;
     } finally {

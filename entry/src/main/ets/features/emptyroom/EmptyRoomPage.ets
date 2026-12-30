@@ -11,6 +11,7 @@ import {
   BuildingOption,
   BuildingRoomRow,
   EmptyRoomRepository,
+  FloorRoomGroup,
   SECTION_OPTIONS,
   SectionOption
 } from './EmptyRoomRepository';
@@ -27,6 +28,54 @@ const WEEKDAY_NAMES: string[] = ['周一', '周二', '周三', '周四', '周五
 const SELECTOR_BOX_WIDTH: number = 66;
 const SELECTOR_BOX_HEIGHT: number = 34;
 const SELECTOR_GAP: number = 8;
+
+@Component
+struct EmptyRoomSelectorBox {
+  @Prop label: string = '';
+  @Prop selected: boolean = false;
+  @Prop usePrimary: boolean = false;
+  onTap?: () => void;
+
+  @StorageProp(AppStorageKeys.IS_DARK) isDark: boolean = false;
+
+  private colors(): M3ColorScheme {
+    return ThemeManager.getColors(this.isDark);
+  }
+
+  build() {
+    Column() {
+      Text(this.label)
+        .fontSize(12.5)
+        .fontWeight(this.selected ? FontWeight.Bold : FontWeight.Normal)
+        .fontColor(
+          this.selected
+            ? (this.usePrimary ? this.colors().onPrimary : this.colors().onSecondaryContainer)
+            : this.colors().onSurfaceVariant
+        )
+        .maxLines(1)
+    }
+    .width(SELECTOR_BOX_WIDTH)
+    .height(SELECTOR_BOX_HEIGHT)
+    .flexShrink(0)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+    .borderRadius(M3Shapes.small)
+    .backgroundColor(
+      this.selected
+        ? (this.usePrimary ? this.colors().primary : this.colors().secondaryContainer)
+        : Color.Transparent
+    )
+    .border({
+      width: 1,
+      color: this.selected ? Color.Transparent : this.colors().outlineVariant
+    })
+    .onClick(() => {
+      if (this.onTap !== undefined) {
+        this.onTap();
+      }
+    })
+  }
+}
 
 /**
  * 空教室查询页面（无卡片紧凑布局，统一等宽可横向滑动选择框）
@@ -49,7 +98,6 @@ export struct EmptyRoomPage {
   @State selectedBuildings: string[] = [];
 
   @State isLoading: boolean = false;
-  @State errorText: string = '';
   @State buildingRows: BuildingRoomRow[] = [];
 
   private weekScroller: Scroller = new Scroller();
@@ -132,14 +180,12 @@ export struct EmptyRoomPage {
     if (this.selectedBuildings.length === 0 || this.selectedSections.length === 0) {
       this.requestSeq++;
       this.isLoading = false;
-      this.errorText = '';
       this.buildingRows = [];
       return;
     }
 
     const seq: number = ++this.requestSeq;
     this.isLoading = true;
-    this.errorText = '';
     try {
       const rows: BuildingRoomRow[] = await EmptyRoomRepository.getInstance().fetchEmptyRoomsByBuildings(
         this.selectedWeek,
@@ -150,28 +196,24 @@ export struct EmptyRoomPage {
       if (seq !== this.requestSeq) {
         return;
       }
-      let allFailed: boolean = rows.length > 0;
-      let firstError: string = '';
-      for (let i: number = 0; i < rows.length; i++) {
-        if (!rows[i].failed) {
-          allFailed = false;
-        } else if (firstError.length === 0) {
-          firstError = rows[i].errorMessage;
-        }
-      }
-      if (allFailed) {
-        this.buildingRows = [];
-        this.errorText = firstError.length > 0 ? firstError : '空教室查询失败';
-      } else {
-        this.errorText = '';
-        this.buildingRows = rows;
-      }
-    } catch (err) {
+      this.buildingRows = rows;
+    } catch (_err) {
       if (seq !== this.requestSeq) {
         return;
       }
-      this.buildingRows = [];
-      this.errorText = err instanceof Error ? err.message : '空教室查询失败';
+      const fallbackRows: BuildingRoomRow[] = [];
+      for (let i: number = 0; i < this.selectedBuildings.length; i++) {
+        const code: string = this.selectedBuildings[i];
+        fallbackRows.push({
+          buildCode: code,
+          buildLabel: EmptyRoomRepository.getInstance().getBuildingLabel(code),
+          rooms: [],
+          floorGroups: [],
+          failed: false,
+          errorMessage: ''
+        });
+      }
+      this.buildingRows = fallbackRows;
     } finally {
       if (seq === this.requestSeq) {
         this.isLoading = false;
@@ -181,37 +223,6 @@ export struct EmptyRoomPage {
 
   private hasCompleteFilter(): boolean {
     return this.selectedBuildings.length > 0 && this.selectedSections.length > 0;
-  }
-
-  @Builder
-  private SelectorBox(label: string, selected: boolean, usePrimary: boolean, onTap: () => void): void {
-    Column() {
-      Text(label)
-        .fontSize(12.5)
-        .fontWeight(selected ? FontWeight.Bold : FontWeight.Normal)
-        .fontColor(
-          selected
-            ? (usePrimary ? this.colors().onPrimary : this.colors().onSecondaryContainer)
-            : this.colors().onSurfaceVariant
-        )
-        .maxLines(1)
-    }
-    .width(SELECTOR_BOX_WIDTH)
-    .height(SELECTOR_BOX_HEIGHT)
-    .flexShrink(0)
-    .justifyContent(FlexAlign.Center)
-    .alignItems(HorizontalAlign.Center)
-    .borderRadius(M3Shapes.small)
-    .backgroundColor(
-      selected
-        ? (usePrimary ? this.colors().primary : this.colors().secondaryContainer)
-        : Color.Transparent
-    )
-    .border({
-      width: 1,
-      color: selected ? Color.Transparent : this.colors().outlineVariant
-    })
-    .onClick(onTap)
   }
 
   build() {
@@ -240,8 +251,13 @@ export struct EmptyRoomPage {
             Scroll(this.weekScroller) {
               Row({ space: SELECTOR_GAP }) {
                 ForEach(WEEK_LIST, (w: number) => {
-                  this.SelectorBox(`第${w}周`, this.selectedWeek === w, true, () => {
-                    this.selectWeek(w);
+                  EmptyRoomSelectorBox({
+                    label: `第${w}周`,
+                    selected: this.selectedWeek === w,
+                    usePrimary: true,
+                    onTap: () => {
+                      this.selectWeek(w);
+                    }
                   })
                 }, (w: number) => `er_wk_${w}`)
               }
@@ -263,14 +279,20 @@ export struct EmptyRoomPage {
           Scroll() {
             Row({ space: SELECTOR_GAP }) {
               ForEach(WEEKDAY_LIST, (d: number) => {
-                this.SelectorBox(WEEKDAY_NAMES[d - 1], this.selectedWeekday === d, false, () => {
-                  this.selectWeekday(d);
+                EmptyRoomSelectorBox({
+                  label: WEEKDAY_NAMES[d - 1],
+                  selected: this.selectedWeekday === d,
+                  usePrimary: false,
+                  onTap: () => {
+                    this.selectWeekday(d);
+                  }
                 })
               }, (d: number) => `er_day_${d}`)
             }
             .padding({ left: 12, right: 12 })
           }
           .scrollable(ScrollDirection.Horizontal)
+          .align(Alignment.Start)
           .scrollBar(BarState.Off)
           .width('100%')
           .padding({ top: 4, bottom: 10 })
@@ -301,21 +323,6 @@ export struct EmptyRoomPage {
           .width('100%')
           .layoutWeight(1)
           .justifyContent(FlexAlign.Start)
-        } else if (this.errorText.length > 0) {
-          Column() {
-            M3EmptyState({
-              iconText: '!',
-              title: '查询失败',
-              description: this.errorText,
-              actionLabel: '重试',
-              onAction: () => {
-                this.triggerQueryIfReady();
-              }
-            })
-          }
-          .width('100%')
-          .layoutWeight(1)
-          .justifyContent(FlexAlign.Start)
         } else {
           Scroll() {
             Column() {
@@ -330,28 +337,39 @@ export struct EmptyRoomPage {
                       .flexShrink(0)
                       .padding({ top: 3 })
 
-                    if (row.failed) {
-                      Text(row.errorMessage.length > 0 ? `查询失败：${row.errorMessage}（点击重试）` : '查询失败，点击重试')
-                        .fontSize(13)
-                        .fontColor(this.colors().error)
-                        .padding({ top: 3 })
-                        .layoutWeight(1)
-                        .onClick(() => {
-                          this.triggerQueryIfReady();
-                        })
-                    } else if (row.rooms.length === 0) {
-                      Text('没有空教室')
+                    if (row.failed || row.rooms.length === 0) {
+                      Text('暂无空教室')
                         .fontSize(13)
                         .fontColor(this.colors().outline)
                         .padding({ top: 3 })
                     } else {
-                      Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
-                        ForEach(row.rooms, (room: string) => {
-                          Text(room)
-                            .fontSize(13.5)
-                            .fontColor(this.colors().onSurface)
-                            .margin({ right: 12, bottom: 8 })
-                        }, (room: string) => `rm_${row.buildCode}_${room}`)
+                      Column({ space: 6 }) {
+                        ForEach(row.floorGroups, (group: FloorRoomGroup) => {
+                          Row({ space: 8 }) {
+                            Text(group.floorLabel)
+                              .fontSize(11.5)
+                              .fontWeight(FontWeight.Medium)
+                              .fontColor(this.colors().onSecondaryContainer)
+                              .backgroundColor(this.colors().secondaryContainer)
+                              .borderRadius(M3Shapes.extraSmall)
+                              .width(34)
+                              .textAlign(TextAlign.Center)
+                              .padding({ top: 2, bottom: 2 })
+                              .flexShrink(0)
+
+                            Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start }) {
+                              ForEach(group.rooms, (room: string) => {
+                                Text(room)
+                                  .fontSize(13.5)
+                                  .fontColor(this.colors().onSurface)
+                                  .margin({ right: 12, bottom: 6 })
+                              }, (room: string) => `rm_${row.buildCode}_${group.floorOrder}_${room}`)
+                            }
+                            .layoutWeight(1)
+                          }
+                          .width('100%')
+                          .alignItems(VerticalAlign.Top)
+                        }, (group: FloorRoomGroup) => `fl_${row.buildCode}_${group.floorOrder}_${group.rooms.length}`)
                       }
                       .layoutWeight(1)
                     }
@@ -385,14 +403,20 @@ export struct EmptyRoomPage {
           Scroll() {
             Row({ space: SELECTOR_GAP }) {
               ForEach(SECTION_OPTIONS, (s: SectionOption) => {
-                this.SelectorBox(s.label, this.selectedSections.indexOf(s.code) >= 0, false, () => {
-                  this.toggleSection(s.code);
+                EmptyRoomSelectorBox({
+                  label: s.label,
+                  selected: this.selectedSections.indexOf(s.code) >= 0,
+                  usePrimary: false,
+                  onTap: () => {
+                    this.toggleSection(s.code);
+                  }
                 })
               }, (s: SectionOption) => `bot_s_${s.code}`)
             }
             .padding({ left: 12, right: 12 })
           }
           .scrollable(ScrollDirection.Horizontal)
+          .align(Alignment.Start)
           .scrollBar(BarState.Off)
           .width('100%')
 
@@ -400,14 +424,20 @@ export struct EmptyRoomPage {
           Scroll() {
             Row({ space: SELECTOR_GAP }) {
               ForEach(BUILDING_OPTIONS, (b: BuildingOption) => {
-                this.SelectorBox(b.label, this.selectedBuildings.indexOf(b.code) >= 0, true, () => {
-                  this.toggleBuilding(b.code);
+                EmptyRoomSelectorBox({
+                  label: b.label,
+                  selected: this.selectedBuildings.indexOf(b.code) >= 0,
+                  usePrimary: true,
+                  onTap: () => {
+                    this.toggleBuilding(b.code);
+                  }
                 })
               }, (b: BuildingOption) => `bot_b_${b.code}`)
             }
             .padding({ left: 12, right: 12 })
           }
           .scrollable(ScrollDirection.Horizontal)
+          .align(Alignment.Start)
           .scrollBar(BarState.Off)
           .width('100%')
 

@@ -21,6 +21,7 @@ export interface BuildingRoomRow {
   buildCode: string;
   buildLabel: string;
   rooms: string[];
+  floorGroups: FloorRoomGroup[];
   failed: boolean;
   errorMessage: string;
 }
@@ -56,7 +57,7 @@ export class EmptyRoomRepository {
   }
 
   /**
-   * 查询多个节次均为空闲的教室（多节次取交集）
+   * 查询多个节次均为空闲的教室（对齐上游使用逗号分隔的 sectionNum 单次请求）
    */
   async fetchEmptyRooms(
     week: number,
@@ -68,35 +69,19 @@ export class EmptyRoomRepository {
       return [];
     }
 
-    let intersection: string[] | null = null;
-    for (let i: number = 0; i < sectionCodes.length; i++) {
-      const form: Record<string, string> = {
-        'weekDayNum': `${weekday}`,
-        'sectionNum': sectionCodes[i],
-        'buildNum': buildNum,
-        'week': `${week}`
-      };
-      const list: string[] = await HttpClient.getInstance().postForm<string[]>(
-        ApiPaths.EMPTY_ROOM,
-        form,
-        true
-      );
-      const current: string[] = Array.isArray(list) ? list : [];
-      if (intersection === null) {
-        intersection = current.slice();
-      } else {
-        const nextSet: Set<string> = new Set<string>(current);
-        const next: string[] = [];
-        for (let j: number = 0; j < intersection.length; j++) {
-          if (nextSet.has(intersection[j])) {
-            next.push(intersection[j]);
-          }
-        }
-        intersection = next;
-      }
-    }
-
-    const result: string[] = intersection !== null ? intersection : [];
+    const sortedSections: string[] = sectionCodes.slice().sort();
+    const form: Record<string, string> = {
+      'weekDayNum': `${weekday}`,
+      'sectionNum': sortedSections.join(','),
+      'buildNum': buildNum,
+      'week': `${week}`
+    };
+    const list: string[] = await HttpClient.getInstance().postForm<string[]>(
+      ApiPaths.EMPTY_ROOM,
+      form,
+      false
+    );
+    const result: string[] = Array.isArray(list) ? list.slice() : [];
     result.sort((a: string, b: string) => a.localeCompare(b));
     return result;
   }
@@ -128,6 +113,7 @@ export class EmptyRoomRepository {
           buildCode: code,
           buildLabel: this.getBuildingLabel(code),
           rooms: rooms,
+          floorGroups: this.groupByFloor(rooms),
           failed: false,
           errorMessage: ''
         });
@@ -137,6 +123,7 @@ export class EmptyRoomRepository {
           buildCode: code,
           buildLabel: this.getBuildingLabel(code),
           rooms: [],
+          floorGroups: [],
           failed: true,
           errorMessage: msg
         });
@@ -178,7 +165,7 @@ export class EmptyRoomRepository {
     const groups: FloorRoomGroup[] = [];
     map.forEach((list: string[], floor: number) => {
       groups.push({
-        floorLabel: floor > 0 ? `${floor} 楼` : '其他',
+        floorLabel: floor > 0 ? `${floor}楼` : '其他',
         floorOrder: floor > 0 ? floor : 99,
         rooms: list
       });

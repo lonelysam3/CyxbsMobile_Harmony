@@ -15,6 +15,7 @@ export interface ApiWrapper<T> {
   status: number;
   info: string;
   data?: T;
+  error?: string | Record<string, Object>;
 }
 
 /**
