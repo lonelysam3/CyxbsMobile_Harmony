@@ -2,7 +2,7 @@
 =========================
 本项目是 [掌上重邮](https://github.com/RedrockMobile/CyxbsMobile) 的一个分支，旨在将掌上重邮重新 Material Design 化并提供 HarmonyOS 支持
 
-我们会不定期地将 [主线版本](https://github.com/RedrockMobile/CyxbsMobile) 中的 bug 修复和功能更新合并到此版本~~（可能一年一次吧）~~
+我们会不定期地将 [主线版本](https://github.com/RedrockMobile/CyxbsMobile) 中的 bug 修复和功能更新合并到此版本 ~~（可能一年一次吧）~~
 
 ## 项目计划与进展
 
