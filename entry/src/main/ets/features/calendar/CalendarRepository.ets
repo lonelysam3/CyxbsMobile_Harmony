@@ -51,6 +51,12 @@ export class CalendarRepository {
     };
   }
 
+  clearCache(): void {
+    const store: PreferencesStore = PreferencesStore.getInstance();
+    store.remove(KEY_CDN_URL);
+    store.remove(KEY_PIC_VERSION);
+  }
+
   private saveCachedCalendar(bean: SchoolCalendarCdnBean): void {
     const store: PreferencesStore = PreferencesStore.getInstance();
     store.putString(KEY_CDN_URL, bean.cdn_url);

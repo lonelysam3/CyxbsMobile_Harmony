@@ -114,7 +114,6 @@ export struct CalendarPage {
       Column() {
         M3TopAppBar({
           title: '校历',
-          subtitle: this.picVersion > 0 ? `v${this.picVersion} · 双指缩放查看` : '双指缩放查看',
           showBack: true,
           onBack: () => {
             this.pageStack.pop();
@@ -126,7 +125,7 @@ export struct CalendarPage {
 
         if (this.isLoading && this.imageUrl.length === 0) {
           Column() {
-            M3LoadingView({ message: '正在获取校历图片...' })
+            M3LoadingView()
           }
           .width('100%')
           .layoutWeight(1)

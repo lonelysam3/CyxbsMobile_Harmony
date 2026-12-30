@@ -395,7 +395,7 @@ export struct M3EmptyState {
  */
 @Component
 export struct M3LoadingView {
-  @Prop message: string = '加载中...';
+  @Prop message: string = '正在加载';
   @StorageProp(AppStorageKeys.IS_DARK) isDark: boolean = false;
 
   build() {

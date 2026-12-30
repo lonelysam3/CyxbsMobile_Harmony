@@ -296,7 +296,7 @@ export struct EmptyRoomPage {
           .justifyContent(FlexAlign.Start)
         } else if (this.isLoading) {
           Column() {
-            M3LoadingView({ message: '正在查询空教室...' })
+            M3LoadingView()
           }
           .width('100%')
           .layoutWeight(1)

@@ -240,7 +240,7 @@ export struct ClassmateCoursePage {
           M3Card({ variant: M3CardVariant.FILLED }) {
             Row({ space: 10 }) {
               LoadingProgress().width(20).height(20).color(this.colors().primary)
-              Text('正在获取关联同学...')
+              Text('正在加载')
                 .fontSize(13)
                 .fontColor(this.colors().onSurfaceVariant)
             }
@@ -294,38 +294,38 @@ export struct ClassmateCoursePage {
           }
         }
 
-        // 搜索栏
-        M3Card({ variant: M3CardVariant.OUTLINED, cardPadding: 12 }) {
-          Row({ space: 8 }) {
-            TextInput({ placeholder: '输入姓名或学号搜索同学', text: this.keyword })
-              .layoutWeight(1)
-              .height(42)
-              .backgroundColor(Color.Transparent)
-              .fontColor(this.colors().onSurface)
-              .placeholderColor(this.colors().outline)
-              .onChange((val: string) => {
-                this.keyword = val;
-              })
-              .onSubmit(() => {
-                this.handleSearch();
-              })
-
-            M3FilledButton({
-              label: '搜索',
-              buttonWidth: '72',
-              isLoading: this.isSearching,
-              onPressed: () => {
-                this.handleSearch();
-              }
+        // 搜索栏（全宽 M3 胶囊样式，与校园地图保持一致）
+        Row({ space: 8 }) {
+          TextInput({ placeholder: '输入姓名或学号搜索同学', text: this.keyword })
+            .layoutWeight(1)
+            .height(44)
+            .borderRadius(M3Shapes.full)
+            .backgroundColor(this.colors().surfaceContainerHigh)
+            .fontColor(this.colors().onSurface)
+            .placeholderColor(this.colors().outline)
+            .padding({ left: 16, right: 14 })
+            .onChange((val: string) => {
+              this.keyword = val;
             })
-          }
-          .width('100%')
-          .alignItems(VerticalAlign.Center)
+            .onSubmit(() => {
+              this.handleSearch();
+            })
+
+          M3FilledButton({
+            label: '搜索',
+            buttonWidth: '76vp',
+            isLoading: this.isSearching,
+            onPressed: () => {
+              this.handleSearch();
+            }
+          })
         }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
 
         // 搜索结果列表
         if (this.isSearching) {
-          M3LoadingView({ message: '正在搜索同学...' })
+          M3LoadingView()
         } else if (this.hasSearched && this.searchResults.length === 0) {
           M3EmptyState({
             iconText: '○',
@@ -390,8 +390,10 @@ export struct ClassmateCoursePage {
 
         Blank().height(this.navBarHeight + 16)
       }
+      .width('100%')
       .padding({ left: 16, right: 16, top: 8 })
     }
+    .width('100%')
     .align(Alignment.TopStart)
     .layoutWeight(1)
   }
@@ -421,7 +423,7 @@ export struct ClassmateCoursePage {
 
       if (this.isLoadingCourse) {
         Column() {
-          M3LoadingView({ message: `正在加载 ${this.viewingName} 的课表...` })
+          M3LoadingView()
         }
         .width('100%')
         .layoutWeight(1)
@@ -502,7 +504,6 @@ export struct ClassmateCoursePage {
       Column() {
         M3TopAppBar({
           title: this.viewingStuNum.length > 0 ? `${this.viewingName}的课表` : '同学课表',
-          subtitle: this.viewingStuNum.length > 0 ? this.viewingStuNum : '搜索同学或管理关联课表',
           showBack: true,
           onBack: () => {
             if (this.viewingStuNum.length > 0) {

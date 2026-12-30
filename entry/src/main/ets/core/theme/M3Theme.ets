@@ -22,6 +22,7 @@ export class AppStorageKeys {
   static readonly AUTH_STU_NUM: string = 'auth_stu_num';
   static readonly AUTH_USER_NAME: string = 'auth_user_name';
   static readonly AUTH_USER_AVATAR: string = 'auth_user_avatar';
+  static readonly AUTH_USER_VERSION: string = 'auth_user_version';
   static readonly FILES_DIR: string = 'app_files_dir';
 }
 

@@ -1,4 +1,3 @@
-import { WebsiteUrls } from '../core/config/ApiConfig';
 import {
   M3Card,
   M3CardVariant,
@@ -23,6 +22,9 @@ import { ClassmateCoursePage } from '../features/classmate/ClassmateCoursePage';
 import { CourseTabPage } from '../features/course/CourseTabPage';
 import { EmptyRoomPage } from '../features/emptyroom/EmptyRoomPage';
 import { CampusMapPage } from '../features/map/CampusMapPage';
+import { AboutPage } from '../features/mine/AboutPage';
+import { EditProfilePage } from '../features/mine/EditProfilePage';
+import { SettingsPage } from '../features/mine/SettingsPage';
 import { Routes } from './Routes';
 
 interface DrawerMenuItem {
@@ -63,6 +65,7 @@ export struct AppShell {
   @StorageProp(AppStorageKeys.AUTH_STU_NUM) stuNum: string = '';
   @StorageProp(AppStorageKeys.AUTH_USER_NAME) userName: string = '';
   @StorageProp(AppStorageKeys.AUTH_USER_AVATAR) userAvatar: string = '';
+  @StorageProp(AppStorageKeys.AUTH_USER_VERSION) userVersion: number = 0;
 
   private displayUserName(): string {
     return this.userName.length > 0 ? this.userName : this.stuNum;
@@ -391,10 +394,12 @@ export struct AppShell {
                   this.ProfileFieldRow('学号', this.stuNum, true)
                   this.ProfileFieldRow('学院', this.getFieldOrEmpty(this.getProfileInfo()?.college), true)
                   this.ProfileFieldRow('性别', this.getFieldOrEmpty(this.getProfileInfo()?.gender), true)
+                  this.ProfileFieldRow('生日', this.getFieldOrEmpty(this.getProfileInfo()?.birthday), true)
                   this.ProfileFieldRow('签名', this.getFieldOrEmpty(this.getProfileInfo()?.introduction), true)
                   this.ProfileFieldRow('QQ', this.getFieldOrEmpty(this.getProfileInfo()?.qq), true)
                   this.ProfileFieldRow('手机号', this.getFieldOrEmpty(this.getProfileInfo()?.phone), false)
                 }
+                .opacity(this.userVersion >= 0 ? 1.0 : 1.0)
               }
 
               M3TonalButton({
@@ -429,35 +434,6 @@ export struct AppShell {
   }
 
   @Builder
-  private PlaceholderPage(title: string, phaseHint: string): void {
-    NavDestination() {
-      Column() {
-        M3TopAppBar({
-          title: title,
-          showBack: true,
-          onBack: () => {
-            this.pageStack.pop();
-          }
-        })
-        Column() {
-          M3EmptyState({
-            iconText: '◇',
-            title: `${title} 建设中`,
-            description: phaseHint
-          })
-        }
-        .layoutWeight(1)
-        .width('100%')
-        .justifyContent(FlexAlign.Start)
-      }
-      .width('100%')
-      .height('100%')
-      .backgroundColor(this.colors().background)
-    }
-    .hideTitleBar(true)
-  }
-
-  @Builder
   private RouteBuilder(name: string): void {
     if (name === Routes.LOGIN) {
       LoginPage()
@@ -472,11 +448,11 @@ export struct AppShell {
     } else if (name === Routes.MINE) {
       this.MinePage()
     } else if (name === Routes.EDIT_PROFILE) {
-      this.PlaceholderPage('编辑资料', 'Phase 4 将接入 GET/PUT /magipoke/person/info 与头像上传。')
+      EditProfilePage()
     } else if (name === Routes.SETTINGS) {
-      this.PlaceholderPage('设置', 'Phase 4 将支持接口环境切换与缓存清理。')
+      SettingsPage()
     } else if (name === Routes.ABOUT) {
-      this.PlaceholderPage('关于掌上重邮', `开源仓库：${WebsiteUrls.GITHUB_REPO_URL}`)
+      AboutPage()
     }
   }
 

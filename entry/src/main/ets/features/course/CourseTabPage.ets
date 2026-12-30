@@ -890,9 +890,6 @@ export struct CourseTabPage {
     Column() {
       M3TopAppBar({
         title: this.isLoggedIn ? this.getTitleText() : '课表',
-        subtitle: this.isLoggedIn && this.isOfflineCache
-          ? `离线缓存${this.cacheTimeLabel.length > 0 ? ' · ' + this.cacheTimeLabel : ''}`
-          : '',
         barHeight: 48,
         showMenu: true,
         onMenuClick: () => {
@@ -932,7 +929,7 @@ export struct CourseTabPage {
 
         if (this.isInitialLoading && this.lessons.length === 0) {
           Column() {
-            M3LoadingView({ message: '正在同步课表...' })
+            M3LoadingView()
           }
           .width('100%')
           .layoutWeight(1)

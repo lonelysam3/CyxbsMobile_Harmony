@@ -1,7 +1,7 @@
 import { http } from '@kit.NetworkKit';
 import { ApiConfig } from '../config/ApiConfig';
 import { Logger } from '../utils/Logger';
-import { ApiException, ApiWrapper } from './ApiModels';
+import { ApiException, ApiStatus, ApiWrapper } from './ApiModels';
 import { TokenManager } from './TokenManager';
 
 const TAG: string = 'HttpClient';
@@ -134,6 +134,108 @@ export class HttpClient {
       undefined,
       requireAuth
     );
+  }
+
+  /**
+   * multipart/form-data PUT 上传（返回 data 字段）
+   */
+  async putMultipart<T>(
+    path: string,
+    formParts: Array<http.MultiFormData>,
+    requireAuth: boolean = true
+  ): Promise<T> {
+    const wrapper: ApiWrapper<T> = await this.requestMultipartRaw<ApiWrapper<T>>(
+      http.RequestMethod.PUT,
+      path,
+      formParts,
+      requireAuth
+    );
+    return wrapper.data as T;
+  }
+
+  /**
+   * multipart/form-data PUT 上传（仅校验并返回通用 ApiStatus）
+   */
+  async putMultipartStatus(
+    path: string,
+    formParts: Array<http.MultiFormData>,
+    requireAuth: boolean = true
+  ): Promise<ApiStatus> {
+    return await this.requestMultipartRaw<ApiStatus>(
+      http.RequestMethod.PUT,
+      path,
+      formParts,
+      requireAuth
+    );
+  }
+
+  private async requestMultipartRaw<T>(
+    method: http.RequestMethod,
+    path: string,
+    formParts: Array<http.MultiFormData>,
+    requireAuth: boolean,
+    isRetry: boolean = false
+  ): Promise<T> {
+    const req: http.HttpRequest = http.createHttp();
+    const url: string = ApiConfig.buildUrl(path);
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'multipart/form-data'
+      };
+      if (requireAuth) {
+        const token: string | null = await TokenManager.getInstance().getValidToken();
+        if (token !== null && token.length > 0) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+      }
+
+      const options: http.HttpRequestOptions = {
+        method: method,
+        header: headers,
+        multiFormDataList: formParts,
+        expectDataType: http.HttpDataType.STRING,
+        connectTimeout: DEFAULT_TIMEOUT_MS,
+        readTimeout: DEFAULT_TIMEOUT_MS
+      };
+
+      const response: http.HttpResponse = await req.request(url, options);
+      const httpCode: number = response.responseCode;
+      const text: string = typeof response.result === 'string' ? response.result : String(response.result);
+
+      if (httpCode === 401 && requireAuth && !isRetry) {
+        Logger.warn(TAG, `401 on multipart ${path}, attempting token refresh`);
+        const refreshed: string | null = await TokenManager.getInstance().refreshTokenSingleFlight();
+        if (refreshed !== null) {
+          return await this.requestMultipartRaw<T>(method, path, formParts, requireAuth, true);
+        }
+        throw new ApiException(401, '登录已过期，请重新登录', 401);
+      }
+
+      if (httpCode < 200 || httpCode >= 300) {
+        let errCode: number = httpCode;
+        let errMsg: string = `请求失败 (${httpCode})`;
+        try {
+          const errWrapper: ApiWrapper<Object> = JSON.parse(text) as ApiWrapper<Object>;
+          if (typeof errWrapper.status === 'number') {
+            errCode = errWrapper.status;
+          }
+          if (typeof errWrapper.info === 'string' && errWrapper.info.length > 0) {
+            errMsg = errWrapper.info;
+          }
+        } catch (_parseErr) {
+          // 保留默认错误信息
+        }
+        throw new ApiException(errCode, errMsg, httpCode);
+      }
+
+      const statusWrapper: ApiWrapper<Object> = JSON.parse(text) as ApiWrapper<Object>;
+      if (statusWrapper.status !== 10000 && statusWrapper.status !== 200) {
+        throw new ApiException(statusWrapper.status, statusWrapper.info || '业务请求失败', httpCode);
+      }
+      return JSON.parse(text) as T;
+    } finally {
+      req.destroy();
+    }
   }
 
   private async request<T>(

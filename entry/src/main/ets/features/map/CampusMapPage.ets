@@ -429,7 +429,7 @@ export struct CampusMapPage {
       .alignItems(VerticalAlign.Center)
 
       if (this.isLoadingDetail) {
-        M3LoadingView({ message: '正在加载建筑详情...' })
+        M3LoadingView()
       } else if (this.detailError.length > 0) {
         M3EmptyState({
           iconText: '!',
@@ -520,7 +520,6 @@ export struct CampusMapPage {
       Column() {
         M3TopAppBar({
           title: '校园地图',
-          subtitle: '双指缩放 · 点击建筑查看详情',
           showBack: true,
           onBack: () => {
             this.pageStack.pop();
@@ -532,7 +531,7 @@ export struct CampusMapPage {
 
         if (this.isLoading) {
           Column() {
-            M3LoadingView({ message: '正在加载校园手绘地图...' })
+            M3LoadingView()
           }
           .width('100%')
           .layoutWeight(1)
@@ -575,7 +574,7 @@ export struct CampusMapPage {
 
             M3FilledButton({
               label: '搜索',
-              buttonWidth: '68',
+              buttonWidth: '72vp',
               onPressed: () => {
                 this.handleSearch();
               }
@@ -672,7 +671,7 @@ export struct CampusMapPage {
                 .scale({ x: this.mapScale, y: this.mapScale })
                 .translate({ x: this.offsetX, y: this.offsetY })
               } else if (this.isLoadingImage) {
-                M3LoadingView({ message: '正在下载并缓存手绘地图...' })
+                M3LoadingView()
               } else {
                 M3EmptyState({
                   iconText: '◈',

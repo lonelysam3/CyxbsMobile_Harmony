@@ -409,4 +409,31 @@ export class MapRepository {
       true
     );
   }
+
+  clearCache(): void {
+    this.cachedPixelMap = null;
+    this.cachedVersion = -1;
+    const store: PreferencesStore = PreferencesStore.getInstance();
+    store.remove(KEY_MAP_BASIC_CACHE);
+    store.remove(KEY_MAP_BUTTON_CACHE);
+    const dir: string = AppStorage.get<string>(AppStorageKeys.FILES_DIR) ?? '';
+    if (dir.length > 0) {
+      try {
+        const files: string[] = fileIo.listFileSync(dir);
+        for (let i: number = 0; i < files.length; i++) {
+          const name: string = files[i];
+          if (name.startsWith('campus_map_v') && name.endsWith('.png')) {
+            try {
+              fileIo.unlinkSync(`${dir}/${name}`);
+            } catch (_unlinkErr) {
+              // 忽略单个文件删除失败
+            }
+          }
+        }
+      } catch (err) {
+        Logger.warn(TAG, `Failed to list map cache dir: ${String(err)}`);
+      }
+    }
+    Logger.info(TAG, 'Cleared campus map cache');
+  }
 }

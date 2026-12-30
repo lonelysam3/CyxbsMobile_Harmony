@@ -36,6 +36,16 @@ export class CourseRepository {
     return PreferencesStore.getInstance().getNumber(this.getCacheTimeKey(stuNum), 0);
   }
 
+  clearCachedCourses(stuNum: string): void {
+    if (stuNum.length === 0) {
+      return;
+    }
+    const store: PreferencesStore = PreferencesStore.getInstance();
+    store.remove(this.getCacheKey(stuNum));
+    store.remove(this.getCacheTimeKey(stuNum));
+    Logger.info(TAG, `Cleared cached courses for ${stuNum}`);
+  }
+
   getCachedCourses(stuNum: string): StuLessonBean | null {
     if (stuNum.length === 0) {
       return null;

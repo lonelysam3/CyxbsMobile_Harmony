@@ -38,6 +38,7 @@ export interface UserInfo {
   introduction?: string;
   phone?: string;
   qq?: string;
+  birthday?: string;
 }
 
 /**

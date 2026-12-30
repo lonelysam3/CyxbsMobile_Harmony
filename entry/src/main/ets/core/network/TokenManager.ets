@@ -29,6 +29,7 @@ export class TokenManager {
   private currentToken: StoredAccountToken | null = null;
   private userInfo: UserInfo | null = null;
   private isTourist: boolean = false;
+  private userVersion: number = 0;
   private refreshPromise: Promise<string | null> | null = null;
 
   static getInstance(): TokenManager {
@@ -233,5 +234,7 @@ export class TokenManager {
     AppStorage.setOrCreate<string>(AppStorageKeys.AUTH_STU_NUM, this.getStuNum());
     AppStorage.setOrCreate<string>(AppStorageKeys.AUTH_USER_NAME, resolvedName);
     AppStorage.setOrCreate<string>(AppStorageKeys.AUTH_USER_AVATAR, resolvedAvatar);
+    this.userVersion++;
+    AppStorage.setOrCreate<number>(AppStorageKeys.AUTH_USER_VERSION, this.userVersion);
   }
 }
