@@ -1,0 +1,10 @@
+# ArkTS obfuscation rules for CyxbsMobile_Harmony
+-keep-property-name
+status
+info
+data
+token
+refreshToken
+stuNum
+idNum
+exp

@@ -1,0 +1,10 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "cyxbs_mobile_harmony",
+  "version": "1.0.0",
+  "description": "掌上重邮 HarmonyOS NEXT (Material Design 3)",
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hypium": "1.0.19"
+  }
+}
