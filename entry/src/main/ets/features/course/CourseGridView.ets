@@ -21,6 +21,70 @@ export struct CourseGridView {
   onClickEmptySlot?: (dayIndex: number, beginLesson: number) => void;
 
   @StorageProp(AppStorageKeys.IS_DARK) isDark: boolean = false;
+  @State nowMinutes: number = 0;
+
+  private timeTimerId: number = -1;
+
+  aboutToAppear(): void {
+    this.refreshCurrentTime();
+    this.timeTimerId = setInterval(() => {
+      this.refreshCurrentTime();
+    }, 60000);
+  }
+
+  aboutToDisappear(): void {
+    if (this.timeTimerId !== -1) {
+      clearInterval(this.timeTimerId);
+      this.timeTimerId = -1;
+    }
+  }
+
+  private refreshCurrentTime(): void {
+    const now: Date = new Date();
+    this.nowMinutes = now.getHours() * 60 + now.getMinutes();
+  }
+
+  private shouldShowTimeSpoke(): boolean {
+    return this.selectedWeek === this.nowWeek || this.selectedWeek === 0;
+  }
+
+  private parseMinutes(clock: string): number {
+    const parts: string[] = clock.split(':');
+    if (parts.length < 2) {
+      return 0;
+    }
+    const h: number = parseInt(parts[0], 10);
+    const m: number = parseInt(parts[1], 10);
+    return (isNaN(h) ? 0 : h) * 60 + (isNaN(m) ? 0 : m);
+  }
+
+  private computeTimeSpokeY(): number {
+    const rowH: number = this.getRowHeight();
+    const totalH: number = rowH * 12;
+    const firstStart: number = this.parseMinutes(CourseHelper.CLASS_START_TIMES[0]);
+    const lastEnd: number = this.parseMinutes(CourseHelper.CLASS_END_TIMES[11]);
+    if (this.nowMinutes <= firstStart) {
+      return 8;
+    }
+    if (this.nowMinutes >= lastEnd) {
+      return totalH - 8;
+    }
+    for (let i: number = 0; i < 12; i++) {
+      const s: number = this.parseMinutes(CourseHelper.CLASS_START_TIMES[i]);
+      const e: number = this.parseMinutes(CourseHelper.CLASS_END_TIMES[i]);
+      if (this.nowMinutes >= s && this.nowMinutes <= e) {
+        const y: number = (i + (this.nowMinutes - s) / Math.max(1, e - s)) * rowH;
+        return Math.max(8, Math.min(totalH - 8, y));
+      }
+      if (i < 11) {
+        const nextS: number = this.parseMinutes(CourseHelper.CLASS_START_TIMES[i + 1]);
+        if (this.nowMinutes > e && this.nowMinutes < nextS) {
+          return (i + 1) * rowH;
+        }
+      }
+    }
+    return totalH - 8;
+  }
 
   private isCustomBlock(block: CourseBlock): boolean {
     return block.lessons.length > 0 && CustomScheduleHelper.isCustomLesson(block.lessons[0]);
@@ -96,7 +160,7 @@ export struct CourseGridView {
     }
     const calendar: SchoolCalendar = new SchoolCalendar();
     const date: Date = calendar.getDateForWeekAndDay(this.selectedWeek, dayIndex + 1);
-    return `${date.getDate()}`;
+    return `${date.getDate()}日`;
   }
 
   private isTodayColumn(dayIndex: number): boolean {
@@ -176,147 +240,173 @@ export struct CourseGridView {
         .color(this.colors().outlineVariant)
         .strokeWidth(0.5)
 
-      // 12 节 × 7 天课程网格主体
-      Row() {
-        // 左侧节次时间轴
-        Column() {
-          ForEach(LESSON_ROWS, (lessonNum: number) => {
-            Column({ space: 2 }) {
-              Text(`${lessonNum}`)
-                .fontSize(12)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(this.colors().onSurface)
-              Text(CourseHelper.CLASS_START_TIMES[lessonNum - 1])
-                .fontSize(8)
-                .fontColor(this.colors().onSurfaceVariant)
-            }
-            .width(TIME_COL_WIDTH)
-            .height(this.getRowHeight())
-            .justifyContent(FlexAlign.Center)
-          }, (lessonNum: number) => `row_${lessonNum}`)
-        }
-        .width(TIME_COL_WIDTH)
-
-        // 右侧 7 天课表列
-        ForEach(DAY_INDICES, (dayIndex: number) => {
-          Stack({ alignContent: Alignment.TopStart }) {
-            // 网格参考线
-            Column() {
-              ForEach(LESSON_ROWS, (rowNum: number) => {
-                Column()
-                  .width('100%')
-                  .height(this.getRowHeight())
-                  .border({
-                    width: { bottom: 0.5 },
-                    color: this.colors().outlineVariant
-                  })
-                  .opacity(0.45)
-                  .onClick(() => {
-                    if (this.onClickEmptySlot !== undefined) {
-                      this.onClickEmptySlot(dayIndex, rowNum);
-                    }
-                  })
-              }, (rowNum: number) => `bg_${dayIndex}_${rowNum}`)
-            }
-            .width('100%')
-            .height(this.getRowHeight() * 12)
-
-            // 课程色块
-            ForEach(this.getBlocksForDay(dayIndex), (block: CourseBlock) => {
-              Column() {
-                Text(this.formatWrapped(block.lessons[0].course, 2, this.getTitleMaxLines(block.period)))
-                  .fontSize(11)
+      // 12 节 × 7 天课程网格主体 + 当前时间辐条指示线
+      Stack({ alignContent: Alignment.TopStart }) {
+        Row() {
+          // 左侧节次时间轴
+          Column() {
+            ForEach(LESSON_ROWS, (lessonNum: number) => {
+              Column({ space: 2 }) {
+                Text(`${lessonNum}`)
+                  .fontSize(12)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor(
-                    this.isCustomBlock(block)
-                      ? this.colors().onTertiaryContainer
-                      : this.colors().courseTextColors[block.colorIndex]
-                  )
-                  .maxLines(this.getTitleMaxLines(block.period))
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .lineHeight(14)
-                  .textAlign(TextAlign.Center)
-                  .width('100%')
+                  .fontColor(this.colors().onSurface)
+                Text(CourseHelper.CLASS_START_TIMES[lessonNum - 1])
+                  .fontSize(8)
+                  .fontColor(this.colors().onSurfaceVariant)
+              }
+              .width(TIME_COL_WIDTH)
+              .height(this.getRowHeight())
+              .justifyContent(FlexAlign.Center)
+            }, (lessonNum: number) => `row_${lessonNum}`)
+          }
+          .width(TIME_COL_WIDTH)
 
-                Column({ space: 2 }) {
-                  if (block.lessons.length > 1) {
-                    Text(block.hasConflict ? `+${block.lessons.length - 1}` : `${block.lessons.length}门`)
-                      .fontSize(8)
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor(
-                        block.hasConflict
-                          ? this.colors().onError
-                          : this.colors().onSecondaryContainer
-                      )
-                      .backgroundColor(
-                        block.hasConflict
-                          ? this.colors().error
-                          : this.colors().secondaryContainer
-                      )
-                      .borderRadius(M3Shapes.full)
-                      .padding({ left: 4, right: 4, top: 1, bottom: 1 })
-                  }
-
-                  if (block.lessons[0].classroom.length > 0) {
-                    Text(
-                      this.formatWrapped(
-                        this.formatClassroomDisplay(block.lessons[0].classroom),
-                        4,
-                        this.getRoomMaxLines(block.period)
-                      )
-                    )
-                      .fontSize(9.5)
-                      .fontColor(
-                        this.isCustomBlock(block)
-                          ? this.colors().onTertiaryContainer
-                          : this.colors().courseTextColors[block.colorIndex]
-                      )
-                      .opacity(0.88)
-                      .lineHeight(12)
-                      .maxLines(this.getRoomMaxLines(block.period))
-                      .textOverflow({ overflow: TextOverflow.Ellipsis })
-                      .textAlign(TextAlign.Center)
-                      .width('100%')
-                  }
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Center)
+          // 右侧 7 天课表列
+          ForEach(DAY_INDICES, (dayIndex: number) => {
+            Stack({ alignContent: Alignment.TopStart }) {
+              // 网格参考线
+              Column() {
+                ForEach(LESSON_ROWS, (rowNum: number) => {
+                  Column()
+                    .width('100%')
+                    .height(this.getRowHeight())
+                    .border({
+                      width: { bottom: 0.5 },
+                      color: this.colors().outlineVariant
+                    })
+                    .opacity(0.45)
+                    .onClick(() => {
+                      if (this.onClickEmptySlot !== undefined) {
+                        this.onClickEmptySlot(dayIndex, rowNum);
+                      }
+                    })
+                }, (rowNum: number) => `bg_${dayIndex}_${rowNum}`)
               }
               .width('100%')
-              .height(block.period * this.getRowHeight() - 4)
-              .padding({ left: 2, right: 2, top: 4, bottom: 4 })
-              .alignItems(HorizontalAlign.Center)
-              .justifyContent(FlexAlign.SpaceBetween)
-              .borderRadius(M3Shapes.medium)
-              .backgroundColor(
-                this.isCustomBlock(block)
-                  ? this.colors().tertiaryContainer
-                  : this.colors().courseColors[block.colorIndex]
-              )
-              .border(
-                this.isCustomBlock(block)
-                  ? { width: 1, color: this.colors().tertiary, style: BorderStyle.Dashed }
-                  : { width: 0, color: Color.Transparent }
-              )
-              .position({
-                x: 0,
-                y: (block.beginLesson - 1) * this.getRowHeight() + 2
-              })
-              .onClick(() => {
-                if (this.onSelectLessons !== undefined) {
-                  this.onSelectLessons(block.lessons);
+              .height(this.getRowHeight() * 12)
+
+              // 课程色块
+              ForEach(this.getBlocksForDay(dayIndex), (block: CourseBlock) => {
+                Column() {
+                  Text(this.formatWrapped(block.lessons[0].course, 2, this.getTitleMaxLines(block.period)))
+                    .fontSize(11)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(
+                      this.isCustomBlock(block)
+                        ? this.colors().onTertiaryContainer
+                        : this.colors().courseTextColors[block.colorIndex]
+                    )
+                    .maxLines(this.getTitleMaxLines(block.period))
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .lineHeight(14)
+                    .textAlign(TextAlign.Center)
+                    .width('100%')
+
+                  Column({ space: 2 }) {
+                    if (block.lessons.length > 1) {
+                      Text(block.hasConflict ? `+${block.lessons.length - 1}` : `${block.lessons.length}门`)
+                        .fontSize(8)
+                        .fontWeight(FontWeight.Bold)
+                        .fontColor(
+                          block.hasConflict
+                            ? this.colors().onError
+                            : this.colors().onSecondaryContainer
+                        )
+                        .backgroundColor(
+                          block.hasConflict
+                            ? this.colors().error
+                            : this.colors().secondaryContainer
+                        )
+                        .borderRadius(M3Shapes.full)
+                        .padding({ left: 4, right: 4, top: 1, bottom: 1 })
+                    }
+
+                    if (block.lessons[0].classroom.length > 0) {
+                      Text(
+                        this.formatWrapped(
+                          this.formatClassroomDisplay(block.lessons[0].classroom),
+                          4,
+                          this.getRoomMaxLines(block.period)
+                        )
+                      )
+                        .fontSize(9.5)
+                        .fontColor(
+                          this.isCustomBlock(block)
+                            ? this.colors().onTertiaryContainer
+                            : this.colors().courseTextColors[block.colorIndex]
+                        )
+                        .opacity(0.88)
+                        .lineHeight(12)
+                        .maxLines(this.getRoomMaxLines(block.period))
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        .textAlign(TextAlign.Center)
+                        .width('100%')
+                    }
+                  }
+                  .width('100%')
+                  .alignItems(HorizontalAlign.Center)
                 }
-              })
-            }, (block: CourseBlock) => `${block.key}_${this.selectedWeek}_${block.lessons.length}_${this.getRowHeight()}`)
+                .width('100%')
+                .height(block.period * this.getRowHeight() - 4)
+                .padding({ left: 2, right: 2, top: 4, bottom: 4 })
+                .alignItems(HorizontalAlign.Center)
+                .justifyContent(FlexAlign.SpaceBetween)
+                .borderRadius(M3Shapes.medium)
+                .backgroundColor(
+                  this.isCustomBlock(block)
+                    ? this.colors().tertiaryContainer
+                    : this.colors().courseColors[block.colorIndex]
+                )
+                .border(
+                  this.isCustomBlock(block)
+                    ? { width: 1, color: this.colors().tertiary, style: BorderStyle.Dashed }
+                    : { width: 0, color: Color.Transparent }
+                )
+                .position({
+                  x: 0,
+                  y: (block.beginLesson - 1) * this.getRowHeight() + 2
+                })
+                .onClick(() => {
+                  if (this.onSelectLessons !== undefined) {
+                    this.onSelectLessons(block.lessons);
+                  }
+                })
+              }, (block: CourseBlock) => `${block.key}_${this.selectedWeek}_${block.lessons.length}_${this.getRowHeight()}`)
+            }
+            .layoutWeight(1)
+            .height(this.getRowHeight() * 12)
+            .padding({ left: 2, right: 2 })
+          }, (dayIndex: number) => `col_${dayIndex}`)
+        }
+        .width('100%')
+        .padding({ right: 6, bottom: 6 })
+        .alignItems(VerticalAlign.Top)
+
+        if (this.shouldShowTimeSpoke()) {
+          Row() {
+            Column()
+              .width(6)
+              .height(6)
+              .margin({ left: TIME_COL_WIDTH - 3 })
+              .borderRadius(M3Shapes.full)
+              .backgroundColor(this.colors().primary)
+
+            Column()
+              .layoutWeight(1)
+              .height(1.2)
+              .backgroundColor(this.colors().primary)
+              .opacity(0.55)
+              .margin({ right: 6 })
           }
-          .layoutWeight(1)
-          .height(this.getRowHeight() * 12)
-          .padding({ left: 2, right: 2 })
-        }, (dayIndex: number) => `col_${dayIndex}`)
+          .width('100%')
+          .height(8)
+          .alignItems(VerticalAlign.Center)
+          .position({ x: 0, y: this.computeTimeSpokeY() - 4 })
+          .hitTestBehavior(HitTestMode.None)
+        }
       }
       .width('100%')
-      .padding({ right: 6, bottom: 6 })
-      .alignItems(VerticalAlign.Top)
     }
     .width('100%')
     .backgroundColor(this.colors().background)

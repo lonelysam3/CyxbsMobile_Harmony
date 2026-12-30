@@ -1,7 +1,11 @@
 import { ApiPaths } from '../../core/config/ApiConfig';
 import { ApiStatus } from '../../core/network/ApiModels';
 import { HttpClient } from '../../core/network/HttpClient';
+import { PreferencesStore } from '../../core/storage/PreferencesStore';
 import { LinkStuBean, StudentItem, StudentRawItem } from './ClassmateModels';
+
+const KEY_SEARCH_HISTORY: string = 'classmate_search_history';
+const MAX_SEARCH_HISTORY: number = 10;
 
 /**
  * 同学课表数据仓库（搜人 + 关联课表增删查）
@@ -77,6 +81,50 @@ export class ClassmateRepository {
       form,
       true
     );
+  }
+
+  getSearchHistory(): string[] {
+    const raw: string = PreferencesStore.getInstance().getString(KEY_SEARCH_HISTORY, '');
+    if (raw.length === 0) {
+      return [];
+    }
+    try {
+      const parsed: string[] = JSON.parse(raw) as string[];
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      const cleaned: string[] = [];
+      for (let i: number = 0; i < parsed.length; i++) {
+        const item: string = parsed[i];
+        if (typeof item === 'string' && item.trim().length > 0) {
+          cleaned.push(item.trim());
+        }
+      }
+      return cleaned;
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  addSearchHistory(keyword: string): string[] {
+    const trimmed: string = keyword.trim();
+    const current: string[] = this.getSearchHistory();
+    if (trimmed.length === 0) {
+      return current;
+    }
+    const next: string[] = [trimmed];
+    for (let i: number = 0; i < current.length; i++) {
+      if (current[i] !== trimmed) {
+        next.push(current[i]);
+      }
+    }
+    const limited: string[] = next.slice(0, MAX_SEARCH_HISTORY);
+    PreferencesStore.getInstance().putString(KEY_SEARCH_HISTORY, JSON.stringify(limited));
+    return limited;
+  }
+
+  clearSearchHistory(): void {
+    PreferencesStore.getInstance().remove(KEY_SEARCH_HISTORY);
   }
 
   async deleteLinkStudent(): Promise<void> {

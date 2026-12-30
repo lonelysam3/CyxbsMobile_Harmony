@@ -8,8 +8,8 @@
 
 - [x] 对早期 Android 版本进行分析
 - [x] 评估功能可用性，检查并更新教务系统 api
-- [ ] HarmonyOS 移植 [working]
-- [ ] Material Design 更新
+- [x] HarmonyOS 移植
+- [x] Material Design 更新
 
 ## 下载
 请从 Tags 下载最新版本
