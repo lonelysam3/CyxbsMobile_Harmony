@@ -100,7 +100,7 @@ export struct CalendarPage {
       })
     } else {
       M3TonalButton({
-        label: this.isRefreshing ? '刷新中' : '刷新',
+        label: this.isRefreshing ? '正在加载' : '刷新',
         isEnabled: !this.isRefreshing && !this.isLoading,
         onPressed: () => {
           this.loadCalendar(this.imageUrl.length > 0);

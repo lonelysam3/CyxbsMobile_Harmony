@@ -23,6 +23,7 @@ export struct SettingsPage {
   @Consume('pageStack') pageStack: NavPathStack;
   @StorageProp(AppStorageKeys.IS_DARK) isDark: boolean = false;
   @StorageProp(AppStorageKeys.NAV_BAR_HEIGHT) navBarHeight: number = 0;
+  @StorageProp(AppStorageKeys.DEV_OPTIONS_ENABLED) devOptionsEnabled: boolean = false;
 
   @State isDevEnv: boolean = false;
   @State currentBaseUrl: string = '';
@@ -95,31 +96,33 @@ export struct SettingsPage {
 
         Scroll() {
           Column({ space: 14 }) {
-            // 接口环境
-            M3Card({ variant: M3CardVariant.ELEVATED }) {
-              Row({ space: 12 }) {
-                Column({ space: 4 }) {
-                  Text('开发测试环境')
-                    .fontSize(15)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(this.colors().onSurface)
-                  Text(this.currentBaseUrl)
-                    .fontSize(12)
-                    .fontColor(this.colors().onSurfaceVariant)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
+            // 接口环境（默认隐藏，在关于页连点品牌卡片 5 次开启）
+            if (this.devOptionsEnabled) {
+              M3Card({ variant: M3CardVariant.ELEVATED }) {
+                Row({ space: 12 }) {
+                  Column({ space: 4 }) {
+                    Text('开发测试环境')
+                      .fontSize(15)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(this.colors().onSurface)
+                    Text(this.currentBaseUrl)
+                      .fontSize(12)
+                      .fontColor(this.colors().onSurfaceVariant)
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  }
+                  .alignItems(HorizontalAlign.Start)
+                  .layoutWeight(1)
 
-                Toggle({ type: ToggleType.Switch, isOn: this.isDevEnv })
-                  .selectedColor(this.colors().primary)
-                  .onChange((isOn: boolean) => {
-                    this.handleToggleEnv(isOn);
-                  })
+                  Toggle({ type: ToggleType.Switch, isOn: this.isDevEnv })
+                    .selectedColor(this.colors().primary)
+                    .onChange((isOn: boolean) => {
+                      this.handleToggleEnv(isOn);
+                    })
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
               }
-              .width('100%')
-              .alignItems(VerticalAlign.Center)
             }
 
             // 存储与缓存

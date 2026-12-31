@@ -25,12 +25,18 @@ export default class EntryAbility extends UIAbility {
 
     await PreferencesStore.getInstance().init(this.context);
     AppStorage.setOrCreate<string>(AppStorageKeys.FILES_DIR, this.context.filesDir);
+    const privacyAccepted: boolean =
+      PreferencesStore.getInstance().getBoolean(AppStorageKeys.PRIVACY_ACCEPTED, false);
+    AppStorage.setOrCreate<boolean>(AppStorageKeys.PRIVACY_ACCEPTED, privacyAccepted);
+    const devOptionsEnabled: boolean =
+      PreferencesStore.getInstance().getBoolean(AppStorageKeys.DEV_OPTIONS_ENABLED, false);
+    AppStorage.setOrCreate<boolean>(AppStorageKeys.DEV_OPTIONS_ENABLED, devOptionsEnabled);
     ApiConfig.init();
     const systemIsDark: boolean =
       this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
     ThemeManager.init(systemIsDark);
     TokenManager.getInstance().init();
-    if (TokenManager.getInstance().isLoggedIn()) {
+    if (privacyAccepted && TokenManager.getInstance().isLoggedIn()) {
       AuthRepository.getInstance().fetchAndCacheUserInfo();
     }
 

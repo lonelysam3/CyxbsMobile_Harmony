@@ -420,8 +420,10 @@ export struct AppShell {
 
               Blank().height(this.navBarHeight + 16)
             }
+            .width('100%')
             .padding({ left: 16, right: 16, top: 8, bottom: 24 })
           }
+          .width('100%')
           .align(Alignment.TopStart)
           .layoutWeight(1)
         }

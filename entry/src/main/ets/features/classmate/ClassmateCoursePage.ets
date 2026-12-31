@@ -418,7 +418,7 @@ export struct ClassmateCoursePage {
         Row({ space: 8 }) {
           ForEach(WEEK_OPTIONS, (week: number) => {
             M3FilterChip({
-              label: week === 0 ? '整学期' : (week === this.viewingNowWeek ? `第${week}周*` : `第${week}周`),
+              label: week === 0 ? '整学期' : (week === this.viewingNowWeek ? `第${week}周(本周)` : `第${week}周`),
               selected: this.viewingSelectedWeek === week,
               onToggle: () => {
                 this.selectWeek(week);
@@ -429,6 +429,7 @@ export struct ClassmateCoursePage {
         .padding({ left: 16, right: 16, top: 6, bottom: 8 })
       }
       .scrollable(ScrollDirection.Horizontal)
+      .align(Alignment.Start)
       .scrollBar(BarState.Off)
       .width('100%')
       .backgroundColor(this.colors().surface)

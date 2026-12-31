@@ -24,6 +24,8 @@ export class AppStorageKeys {
   static readonly AUTH_USER_AVATAR: string = 'auth_user_avatar';
   static readonly AUTH_USER_VERSION: string = 'auth_user_version';
   static readonly FILES_DIR: string = 'app_files_dir';
+  static readonly PRIVACY_ACCEPTED: string = 'privacy_policy_accepted';
+  static readonly DEV_OPTIONS_ENABLED: string = 'dev_options_enabled';
 }
 
 /**

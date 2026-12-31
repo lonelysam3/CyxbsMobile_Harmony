@@ -1,11 +1,12 @@
 import { common, Want } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
-import { WebsiteUrls } from '../../core/config/ApiConfig';
+import { ApiConfig, WebsiteUrls } from '../../core/config/ApiConfig';
 import {
   M3Card,
   M3CardVariant,
   M3TopAppBar
 } from '../../core/components/M3Components';
+import { PreferencesStore } from '../../core/storage/PreferencesStore';
 import {
   AppStorageKeys,
   M3ColorScheme,
@@ -57,6 +58,23 @@ export struct AboutPage {
   @Consume('pageStack') pageStack: NavPathStack;
   @StorageProp(AppStorageKeys.IS_DARK) isDark: boolean = false;
   @StorageProp(AppStorageKeys.NAV_BAR_HEIGHT) navBarHeight: number = 0;
+
+  private devTapCount: number = 0;
+
+  private handleBrandCardTap(): void {
+    this.devTapCount++;
+    if (this.devTapCount >= 5) {
+      this.devTapCount = 0;
+      const current: boolean = PreferencesStore.getInstance().getBoolean(AppStorageKeys.DEV_OPTIONS_ENABLED, false);
+      const next: boolean = !current;
+      PreferencesStore.getInstance().putBoolean(AppStorageKeys.DEV_OPTIONS_ENABLED, next);
+      AppStorage.setOrCreate<boolean>(AppStorageKeys.DEV_OPTIONS_ENABLED, next);
+      if (!next) {
+        ApiConfig.setDevEnv(false);
+      }
+      this.showToast(next ? '已开启开发者选项' : '已关闭开发者选项');
+    }
+  }
 
   private colors(): M3ColorScheme {
     return ThemeManager.getColors(this.isDark);
@@ -153,8 +171,13 @@ export struct AboutPage {
 
         Scroll() {
           Column({ space: 14 }) {
-            // 品牌信息卡片
-            M3Card({ variant: M3CardVariant.FILLED }) {
+            // 品牌信息卡片（连点 5 次切换隐藏开发者选项）
+            M3Card({
+              variant: M3CardVariant.FILLED,
+              onCardClick: () => {
+                this.handleBrandCardTap();
+              }
+            }) {
               Row({ space: 14 }) {
                 Image($r('app.media.layered_icon'))
                   .width(64)
@@ -171,9 +194,6 @@ export struct AboutPage {
                     .fontSize(12.5)
                     .fontColor(this.colors().primary)
                   Text('重庆邮电大学校园生活助手')
-                    .fontSize(12)
-                    .fontColor(this.colors().onSurfaceVariant)
-                  Text('维护与移植：lonelysam3')
                     .fontSize(12)
                     .fontColor(this.colors().onSurfaceVariant)
                 }
@@ -194,7 +214,7 @@ export struct AboutPage {
               .width('100%')
             }
 
-            Text('HarmonyOS 移植：lonelysam3 · 上游：红岩网校工作站')
+            Text('HarmonyOS移植：LonelySam3')
               .fontSize(12)
               .fontColor(this.colors().outline)
               .width('100%')

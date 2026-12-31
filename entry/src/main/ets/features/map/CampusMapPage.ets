@@ -4,7 +4,6 @@ import {
   M3Card,
   M3CardVariant,
   M3EmptyState,
-  M3FilledButton,
   M3FilterChip,
   M3LoadingView,
   M3TonalButton,
@@ -552,36 +551,68 @@ export struct CampusMapPage {
           .layoutWeight(1)
           .justifyContent(FlexAlign.Start)
         } else {
-          // 搜索栏
-          Row({ space: 8 }) {
-            TextInput({
-              placeholder: this.mapInfo.hot_word.length > 0 ? `搜索地点（如 ${this.mapInfo.hot_word}）` : '搜索校园地点',
-              text: this.searchKeyword
-            })
-              .layoutWeight(1)
-              .height(40)
-              .borderRadius(M3Shapes.full)
-              .backgroundColor(this.colors().surfaceContainerHigh)
-              .fontColor(this.colors().onSurface)
-              .placeholderColor(this.colors().outline)
-              .padding({ left: 16, right: 14 })
-              .onChange((val: string) => {
-                this.searchKeyword = val;
-              })
-              .onSubmit(() => {
-                this.handleSearch();
-              })
+          // 统一单胶囊 M3 搜索栏（与同学课表风格一致）
+          Column() {
+            Row() {
+              Text('⌕')
+                .fontSize(17)
+                .fontColor(this.colors().onSurfaceVariant)
 
-            M3FilledButton({
-              label: '搜索',
-              buttonWidth: '72vp',
-              onPressed: () => {
-                this.handleSearch();
+              TextInput({
+                placeholder: this.mapInfo.hot_word.length > 0 ? `搜索地点（如 ${this.mapInfo.hot_word}）` : '搜索校园地点',
+                text: this.searchKeyword
+              })
+                .layoutWeight(1)
+                .height(42)
+                .backgroundColor(Color.Transparent)
+                .fontColor(this.colors().onSurface)
+                .placeholderColor(this.colors().outline)
+                .padding({ left: 8, right: 6 })
+                .onChange((val: string) => {
+                  this.searchKeyword = val;
+                })
+                .onSubmit(() => {
+                  this.handleSearch();
+                })
+
+              if (this.searchKeyword.length > 0) {
+                Button({ type: ButtonType.Circle, stateEffect: true }) {
+                  Text('×')
+                    .fontSize(18)
+                    .fontColor(this.colors().onSurfaceVariant)
+                }
+                .width(30)
+                .height(30)
+                .backgroundColor(Color.Transparent)
+                .margin({ right: 4 })
+                .onClick(() => {
+                  this.searchKeyword = '';
+                })
               }
-            })
+
+              Button({ type: ButtonType.Capsule, stateEffect: true }) {
+                Text('搜索')
+                  .fontSize(13.5)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.colors().onPrimary)
+              }
+              .height(36)
+              .padding({ left: 16, right: 16 })
+              .borderRadius(M3Shapes.full)
+              .backgroundColor(this.colors().primary)
+              .onClick(() => {
+                this.handleSearch();
+              })
+            }
+            .width('100%')
+            .height(48)
+            .padding({ left: 14, right: 6 })
+            .borderRadius(M3Shapes.full)
+            .backgroundColor(this.colors().surfaceContainerHigh)
+            .alignItems(VerticalAlign.Center)
           }
           .width('100%')
-          .padding({ left: 12, right: 12, top: 4, bottom: 6 })
+          .padding({ left: 12, right: 12, top: 4, bottom: 8 })
           .backgroundColor(this.colors().surface)
 
           // 分类按钮栏
@@ -603,7 +634,7 @@ export struct CampusMapPage {
               })
               ForEach(this.buttonItems, (item: ButtonInfoItem) => {
                 M3FilterChip({
-                  label: item.is_hot ? `${item.title} *` : item.title,
+                  label: item.title,
                   selected: this.activeCategory === item.title,
                   onToggle: () => {
                     this.activeCategory = item.title;
@@ -614,6 +645,7 @@ export struct CampusMapPage {
             .padding({ left: 12, right: 12, bottom: 8 })
           }
           .scrollable(ScrollDirection.Horizontal)
+          .align(Alignment.Start)
           .scrollBar(BarState.Off)
           .width('100%')
           .backgroundColor(this.colors().surface)
@@ -689,11 +721,7 @@ export struct CampusMapPage {
             .width('100%')
             .height('100%')
             .clip(true)
-            .backgroundColor(
-              this.mapInfo.map_background_color.length > 0
-                ? this.mapInfo.map_background_color
-                : this.colors().surfaceContainer
-            )
+            .backgroundColor('#B3C2F9')
             .onAreaChange((_oldVal: Area, newVal: Area) => {
               const w: number = Number(newVal.width);
               const h: number = Number(newVal.height);

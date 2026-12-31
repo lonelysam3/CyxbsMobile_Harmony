@@ -487,13 +487,19 @@ export struct CourseTabPage {
           ForEach(WEEK_OPTIONS, (week: number) => {
             GridItem() {
               Column() {
-                Text(week === 0 ? '整学期' : (week === this.nowWeek ? `第${week}周*` : `第${week}周`))
+                Text(week === 0 ? '整学期' : `第${week}周`)
                   .fontSize(13)
-                  .fontWeight(this.selectedWeek === week ? FontWeight.Bold : FontWeight.Medium)
+                  .fontWeight(
+                    (this.selectedWeek === week || week === this.nowWeek)
+                      ? FontWeight.Bold
+                      : FontWeight.Medium
+                  )
                   .fontColor(
                     this.selectedWeek === week
                       ? this.colors().onPrimary
-                      : this.colors().onSecondaryContainer
+                      : (week === this.nowWeek
+                        ? this.colors().primary
+                        : this.colors().onSecondaryContainer)
                   )
               }
               .width('100%')
@@ -505,6 +511,12 @@ export struct CourseTabPage {
                   ? this.colors().primary
                   : this.colors().surfaceContainerHigh
               )
+              .border({
+                width: (this.selectedWeek !== week && week === this.nowWeek) ? 1.2 : 0,
+                color: (this.selectedWeek !== week && week === this.nowWeek)
+                  ? this.colors().primary
+                  : Color.Transparent
+              })
               .onClick(() => {
                 this.selectWeek(week);
                 this.showSheet = false;
@@ -518,6 +530,7 @@ export struct CourseTabPage {
         .width('100%')
         .padding({ left: 16, right: 16, bottom: 28 })
       }
+      .width('100%')
       .align(Alignment.TopStart)
       .layoutWeight(1)
     }
@@ -545,13 +558,13 @@ export struct CourseTabPage {
               .fontWeight(FontWeight.Medium)
               .fontColor(this.colors().onSurfaceVariant)
             TextInput({ placeholder: '例如：社团例会、实验预习', text: this.formTitle })
+              .width('100%')
               .height(44)
               .borderRadius(M3Shapes.medium)
-              .backgroundColor(this.colors().surfaceContainerLowest)
+              .backgroundColor(this.colors().surfaceContainerHigh)
               .fontColor(this.colors().onSurface)
               .placeholderColor(this.colors().outline)
-              .border({ width: 1, color: this.colors().outlineVariant })
-              .padding({ left: 12, right: 12 })
+              .padding({ left: 14, right: 14 })
               .onChange((val: string) => {
                 this.formTitle = val;
               })
@@ -566,13 +579,13 @@ export struct CourseTabPage {
               .fontWeight(FontWeight.Medium)
               .fontColor(this.colors().onSurfaceVariant)
             TextInput({ placeholder: '例如：3201 / 综合实验楼C212', text: this.formLocation })
+              .width('100%')
               .height(44)
               .borderRadius(M3Shapes.medium)
-              .backgroundColor(this.colors().surfaceContainerLowest)
+              .backgroundColor(this.colors().surfaceContainerHigh)
               .fontColor(this.colors().onSurface)
               .placeholderColor(this.colors().outline)
-              .border({ width: 1, color: this.colors().outlineVariant })
-              .padding({ left: 12, right: 12 })
+              .padding({ left: 14, right: 14 })
               .onChange((val: string) => {
                 this.formLocation = val;
               })
@@ -587,13 +600,13 @@ export struct CourseTabPage {
               .fontWeight(FontWeight.Medium)
               .fontColor(this.colors().onSurfaceVariant)
             TextInput({ placeholder: '补充说明或联系人', text: this.formNote })
+              .width('100%')
               .height(44)
               .borderRadius(M3Shapes.medium)
-              .backgroundColor(this.colors().surfaceContainerLowest)
+              .backgroundColor(this.colors().surfaceContainerHigh)
               .fontColor(this.colors().onSurface)
               .placeholderColor(this.colors().outline)
-              .border({ width: 1, color: this.colors().outlineVariant })
-              .padding({ left: 12, right: 12 })
+              .padding({ left: 14, right: 14 })
               .onChange((val: string) => {
                 this.formNote = val;
               })
@@ -622,6 +635,7 @@ export struct CourseTabPage {
               }
             }
             .scrollable(ScrollDirection.Horizontal)
+            .align(Alignment.Start)
             .scrollBar(BarState.Off)
             .width('100%')
 
@@ -650,36 +664,41 @@ export struct CourseTabPage {
               .fontWeight(FontWeight.Medium)
               .fontColor(this.colors().onSurfaceVariant)
 
-            Row({ space: 6 }) {
-              M3FilterChip({
-                label: '仅当前周',
-                selected: false,
-                onToggle: () => {
-                  this.applyQuickWeeks('current');
-                }
-              })
-              M3FilterChip({
-                label: '全学期',
-                selected: this.formWeeks.length === 20,
-                onToggle: () => {
-                  this.applyQuickWeeks('all');
-                }
-              })
-              M3FilterChip({
-                label: '单周',
-                selected: false,
-                onToggle: () => {
-                  this.applyQuickWeeks('odd');
-                }
-              })
-              M3FilterChip({
-                label: '双周',
-                selected: false,
-                onToggle: () => {
-                  this.applyQuickWeeks('even');
-                }
-              })
+            Scroll() {
+              Row({ space: 6 }) {
+                M3FilterChip({
+                  label: '仅当前周',
+                  selected: false,
+                  onToggle: () => {
+                    this.applyQuickWeeks('current');
+                  }
+                })
+                M3FilterChip({
+                  label: '全学期',
+                  selected: this.formWeeks.length === 20,
+                  onToggle: () => {
+                    this.applyQuickWeeks('all');
+                  }
+                })
+                M3FilterChip({
+                  label: '单周',
+                  selected: false,
+                  onToggle: () => {
+                    this.applyQuickWeeks('odd');
+                  }
+                })
+                M3FilterChip({
+                  label: '双周',
+                  selected: false,
+                  onToggle: () => {
+                    this.applyQuickWeeks('even');
+                  }
+                })
+              }
             }
+            .scrollable(ScrollDirection.Horizontal)
+            .align(Alignment.Start)
+            .scrollBar(BarState.Off)
             .width('100%')
 
             Grid() {
@@ -739,22 +758,26 @@ export struct CourseTabPage {
           })
 
           if (this.editingCustomId.length > 0) {
-            Text('删除此日程')
-              .fontSize(14)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.colors().error)
-              .width('100%')
-              .textAlign(TextAlign.Center)
-              .padding({ top: 6, bottom: 6 })
-              .onClick(() => {
-                this.deleteCustomSchedule(this.editingCustomId);
-              })
+            Button({ type: ButtonType.Capsule, stateEffect: true }) {
+              Text('删除此日程')
+                .fontSize(14)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.colors().onErrorContainer)
+            }
+            .width('100%')
+            .height(42)
+            .backgroundColor(this.colors().errorContainer)
+            .onClick(() => {
+              this.deleteCustomSchedule(this.editingCustomId);
+            })
           }
 
           Blank().height(24)
         }
+        .width('100%')
         .padding({ left: 16, right: 16, top: 4 })
       }
+      .width('100%')
       .align(Alignment.TopStart)
       .layoutWeight(1)
     }
@@ -865,8 +888,10 @@ export struct CourseTabPage {
             }
           }, (lesson: StuLesson, idx: number) => `${lesson.course_num}_${idx}`)
         }
+        .width('100%')
         .padding({ left: 16, right: 16, bottom: 28 })
       }
+      .width('100%')
       .align(Alignment.TopStart)
       .layoutWeight(1)
     }
